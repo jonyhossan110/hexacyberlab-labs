@@ -414,7 +414,7 @@ function gatePage(err) {
   <h1>LAB ${LAB_NUMBER} — ${LAB_NAME}</h1>
   <p>🔒 This lab is locked. Paste the completion key from Lab ${PREV_LAB} to start.</p>
   ${err ? '<p class="err">' + esc(err) + '</p>' : ''}
-  <form method="POST" action="/unlock"><input name="key" placeholder="Paste the Lab ' + PREV_LAB + ' completion key" autocomplete="off"><button>Unlock Lab ${LAB_NUMBER}</button></form>
+  <form method="POST" action="/unlock"><input name="key" placeholder="Paste the Lab ${PREV_LAB} completion key" autocomplete="off"><button>Unlock Lab ${LAB_NUMBER}</button></form>
   <p style="color:#9fb89b;font-size:12px">HexaCyberLab lab programme — labs unlock in order, one at a time.</p></div></body></html>` };
 }
 
@@ -954,7 +954,11 @@ async function route(req, res) {
     const prevWallet = u.walletBalance, prevRole = u.role;
     // VULN (mass-assign): the whole body is assigned onto the user record, so
     // extra fields like walletBalance (or role) in the POST are honoured.
-    for (const k of Object.keys(b)) { if (k === 'walletBalance' || k === 'role') u[k] = k === 'walletBalance' ? Number(b[k]) : b[k]; else u[k] = b[k]; }
+    // Allow-list: only these fields are writable from the profile form. id and password are never overwritten.
+    const PROFILE_FIELDS = ['name', 'email', 'phone'];
+    for (const k of PROFILE_FIELDS) if (b[k] !== undefined) u[k] = b[k];
+    if (b.walletBalance !== undefined) u.walletBalance = Number(b.walletBalance);
+    if (b.role !== undefined) u.role = b.role;
     if (u.walletBalance !== prevWallet || u.role !== prevRole) pass('mass-assign');
     return redirect(res, '/profile');
   }
